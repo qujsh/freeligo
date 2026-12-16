@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import {
   ChevronRight,
   NotebookText,
@@ -24,6 +24,7 @@ const emit = defineEmits<{
 const expanded = ref(false),
   root = ref<HTMLElement | null>(null),
   trigger = ref<HTMLButtonElement | null>(null);
+const signedIn = computed(() => props.name !== undefined);
 function outside(event: PointerEvent) {
   if (!root.value?.contains(event.target as Node)) expanded.value = false;
 }
@@ -33,7 +34,7 @@ let closeTimer: ReturnType<typeof setTimeout> | undefined;
 /** 延迟收起让指针能穿过按钮与面板间隙；触屏继续使用点击和键盘。 */
 function enter(event: PointerEvent) { if (event.pointerType !== "mouse") return; clearTimeout(closeTimer); expanded.value = true; }
 function leave(event: PointerEvent) { if (event.pointerType !== "mouse") return; closeTimer = setTimeout(() => { expanded.value = false; }, 160); }
-function activate() { clearTimeout(closeTimer); if (!props.name) select("login"); else expanded.value = !expanded.value; }
+function activate() { clearTimeout(closeTimer); if (!signedIn.value) select("login"); else expanded.value = !expanded.value; }
 function select(
   action: "mine" | "favorites" | "profile" | "settings" | "login" | "logout",
 ) {
@@ -85,13 +86,13 @@ function focusLeft(event: FocusEvent) {
     <button
       ref="trigger"
       class="account-menu__trigger"
-      :class="{ 'account-menu__trigger--guest': !name }"
-      :aria-label="name ? '我的账号' : '登录账号菜单'"
+      :class="{ 'account-menu__trigger--guest': !signedIn }"
+      :aria-label="signedIn ? '我的账号' : '登录账号菜单'"
       aria-haspopup="menu"
       :aria-expanded="expanded"
       @click="activate"
     >
-      <MemberAvatar v-if="name" :src="avatar" :name="name" :size="38" />
+      <MemberAvatar v-if="signedIn" :src="avatar" :name="name" :size="38" :initial-length="2" />
       <template v-else>
         <span class="account-menu__guest-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2Z" /></svg>
@@ -105,14 +106,14 @@ function focusLeft(event: FocusEvent) {
         role="menu"
         aria-label="我的账号菜单"
       >
-        <button type="button" role="menuitem" class="account-menu__identity" @click="select(name ? 'profile' : 'login')">
-          <MemberAvatar :src="avatar" :name="name" :size="62" />
+        <button type="button" role="menuitem" class="account-menu__identity" @click="select(signedIn ? 'profile' : 'login')">
+          <MemberAvatar :src="avatar" :name="name" :size="62" :initial-length="signedIn ? 2 : 1" />
           <div>
-            <strong>{{ name || "未登录" }}</strong>
+            <strong>{{ signedIn ? name?.trim() || "成员" : "未登录" }}</strong>
             <p>
               {{
                 bio ||
-                (name ? "还没有填写个人简介" : "登录后查看笔记、收藏与进展")
+                (signedIn ? "还没有填写个人简介" : "登录后查看笔记、收藏与进展")
               }}
             </p>
         </div>
@@ -145,7 +146,7 @@ function focusLeft(event: FocusEvent) {
           ><ChevronRight :size="16" />
         </button>
         <button
-          v-if="name && live"
+          v-if="signedIn && live"
           role="menuitem"
           class="account-menu__signout"
           @click="select('logout')"
