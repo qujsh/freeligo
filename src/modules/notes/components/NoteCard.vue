@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { publicAssetUrl } from "../../../shared/lib/publicAssetUrl";
 import { computed, ref, watch } from "vue";
+import MemberAvatar from "../../account/components/MemberAvatar.vue";
 import NoteActions from "./NoteActions.vue";
 import type { NoteEngagement } from "../../../services/publicNotes";
 import type { Note } from "../noteModels";
@@ -11,11 +12,14 @@ const props = defineProps<{
   engagementFailed?: boolean;
 }>();
 const imageFailed = ref(false),
-  avatarFailed = ref(false),
   imageRatio = ref(1);
 const hasImage = computed(
   () => !!(props.note.image || props.note.imageUrl) && !imageFailed.value,
 );
+const avatarSrc = computed(() => {
+  const { avatar, avatarUrl } = props.note;
+  return avatarUrl || (avatar ? publicAssetUrl(`/images/notes/avatar-${avatar}.webp`) : undefined);
+});
 const palette = computed(
   () => [...props.note.id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 3,
 );
@@ -25,10 +29,9 @@ const shortText = computed(
     (props.note.summary || props.note.content).length < 45,
 );
 watch(
-  () => [props.note.id, props.note.imageUrl, props.note.avatarUrl],
+  () => [props.note.id, props.note.imageUrl],
   () => {
     imageFailed.value = false;
-    avatarFailed.value = false;
     imageRatio.value = 1;
   },
 );
@@ -85,18 +88,14 @@ defineEmits<{ open: [note: Note]; like: []; retry: [] }>();
     <span v-if="note.statusLabel" class="note-card__status">{{ note.statusLabel }}</span>
     <div class="note-card__body">
       <span class="note-card__author">
-        <img
-          v-if="(note.avatar || note.avatarUrl) && !avatarFailed"
-          :src="
-            note.avatarUrl ||
-            publicAssetUrl(`/images/notes/avatar-${note.avatar}.webp`)
-          "
-          alt=""
-          @error="avatarFailed = true"
+        <MemberAvatar
+          v-if="avatarSrc || note.author"
+          :src="avatarSrc"
+          :name="note.author"
+          :size="23"
+          :initial-length="2"
+          aria-hidden="true"
         />
-        <span v-else-if="note.author" class="note-card__initial">{{
-          note.author.slice(0, 1)
-        }}</span>
         <span class="note-card__name">{{ note.author }}</span
         ><span v-if="!note.remote || note.own" class="note-card__date">{{ note.date }}</span>
       </span>
@@ -254,20 +253,6 @@ defineEmits<{ open: [note: Note]; like: []; retry: [] }>();
   font: 12px/24px sans-serif;
   min-width: 0;
 }
-.note-card__author img,
-.note-card__initial {
-  width: 23px;
-  height: 23px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-.note-card__initial {
-  display: grid;
-  place-items: center;
-  background: #f5e5db;
-  color: #8a4b2d;
-}
 .note-card__name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -304,13 +289,9 @@ defineEmits<{ open: [note: Note]; like: []; retry: [] }>();
     font-size: 14px;
   }
   .note-card__author {
+    --member-avatar-size: 20px;
     font-size: 11px;
     gap: 4px;
-  }
-  .note-card__author img,
-  .note-card__initial {
-    width: 20px;
-    height: 20px;
   }
   .note-card__date {
     font-size: 10px;
