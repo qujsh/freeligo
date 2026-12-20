@@ -2,6 +2,7 @@ import { mount } from "@vue/test-utils";
 import { expect, it, vi } from "vitest";
 import NoteReader from "./NoteReader.vue";
 import type { Note } from "../noteModels";
+import { textDocument } from "../../../domain/noteDocument";
 const note: Note = {
   id: "one",
   title: "原始标题",
@@ -13,6 +14,25 @@ const note: Note = {
   category: "life",
   references: [{ recordNo: "two", title: "关联", occurredAt: "" }],
 };
+it("单独展示末尾标签并去重，保留正文内的标签文字", () => {
+  const content = "#前言 这是正文\n\n#AI #自由人联合体\n";
+  const wrapper = mount(NoteReader, {
+    props: {
+      note: {
+        ...note,
+        content,
+        document: textDocument(content),
+        tags: ["ai", "vlog"],
+        locationLabel: "杭州 · 远洋心里",
+      },
+      images: [],
+    },
+  });
+  expect(wrapper.get(".note-document").text()).toBe("#前言 这是正文");
+  expect(wrapper.get(".note-detail__location").text()).toBe("杭州 · 远洋心里");
+  expect(wrapper.findAll(".note-detail__tags span").map((tag) => tag.text()))
+    .toEqual(["#AI", "#自由人联合体", "#vlog"]);
+});
 it("多图按钮切换、边界和切换笔记后的页码重置", async () => {
   const wrapper = mount(NoteReader, {
     props: { note, images: ["/one.jpg", "/two.jpg"] },

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import NoteDocument from "./NoteDocument.vue";
-import { ChevronLeft, ChevronRight } from "lucide-vue-next";
+import { ChevronLeft, ChevronRight, MapPin } from "lucide-vue-next";
 import { useNoteGallery } from "../useNoteGallery";
+import { noteReaderTags } from "../noteReaderTags";
 import type { Note } from "../noteModels";
 const props = defineProps<{ note: Note; images: string[] }>();
 defineEmits<{ reference: [recordNo: string] }>();
@@ -11,6 +12,21 @@ const reading = ref<HTMLElement | null>(null),
 const { track, active, go, scrolled, pointerDown, pointerMove, finish, reset } =
   useNoteGallery(() => props.images.length);
 const avatarFailed = ref(false);
+const display = computed(() => noteReaderTags(props.note));
+const coverSize = ref<{ url: string; ratio: number }>();
+const galleryStyle = computed(() =>
+  coverSize.value && coverSize.value.url === props.images[0]
+    ? { "--note-cover-ratio": coverSize.value.ratio }
+    : undefined,
+);
+
+function measureCover(event: Event, url: string) {
+  const image = event.currentTarget as HTMLImageElement;
+  if (url === props.images[0] && image.naturalWidth && image.naturalHeight) {
+    coverSize.value = { url, ratio: image.naturalWidth / image.naturalHeight };
+  }
+}
+
 const coverPalette = computed(() =>
   [...props.note.id].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 3,
 );
@@ -32,6 +48,8 @@ watch(
   <article
     ref="root"
     class="note-detail note-detail--split"
+    :class="{ 'note-detail--media': images.length > 0 }"
+    :style="galleryStyle"
   >
     <section
       v-if="images.length"
@@ -53,10 +71,11 @@ watch(
       >
         <img
           v-for="(url, index) in images"
-          :key="`${note.id}-${index}`"
+          :key="`${note.id}-${index}-${url}`"
           :src="url"
           :alt="`笔记配图 ${index + 1}`"
           :draggable="false"
+          @load="measureCover($event, url)"
         />
       </div>
       <template v-if="images.length > 1">
@@ -121,8 +140,8 @@ watch(
           </div>
         </div>
         <h1 v-if="!note.titleIsExcerpt">{{ note.title }}</h1>
-        <NoteDocument v-if="note.document" :document="note.document" />
-        <div v-else class="notes-reader__content">{{ note.content }}</div>
+        <NoteDocument v-if="display.document" :document="display.document" />
+        <div v-else-if="display.bodyText" class="notes-reader__content">{{ display.bodyText }}</div>
         <div v-if="note.references?.length" class="notes-reader__references">
           <h3>关联笔记</h3>
           <button
@@ -133,9 +152,13 @@ watch(
             {{ reference.title || "查看关联笔记" }}
           </button>
         </div>
-        <div v-if="note.tags.length" class="notes-reader__tags">
-          <span v-for="tag in note.tags" :key="tag">#{{ tag }}</span>
+        <div v-if="display.tags.length" class="note-detail__tags">
+          <span v-for="tag in display.tags" :key="tag">#{{ tag }}</span>
         </div>
+        <p v-if="note.locationLabel" class="note-detail__location">
+          <MapPin :size="15" aria-hidden="true" />
+          <span>{{ note.locationLabel }}</span>
+        </p>
         <slot name="comments" />
       </div>
       <div v-if="$slots.actions" class="note-detail__actions">
@@ -146,6 +169,8 @@ watch(
 </template>
 <style scoped>
 .note-detail {
+  --note-reading-size: 17px;
+  --note-reading-link: #4268f6;
   --note-detail-font:
     -apple-system-body, ui-sans-serif, -apple-system, system-ui, "Segoe UI",
     Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji",
@@ -178,8 +203,33 @@ watch(
   min-width: 0;
 }
 .note-detail .notes-reader__content {
-  font: 17px/1.8 var(--note-detail-font);
+  font: var(--note-reading-size)/1.8 var(--note-detail-font);
   color: inherit;
+}
+.note-detail__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 24px;
+  color: #526b9d;
+  font-size: var(--note-reading-size);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.note-detail__location {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 20px 0 0;
+  color: #657184;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.note-detail__location svg {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 2px;
 }
 .note-detail__author {
   display: flex;
@@ -226,6 +276,15 @@ watch(
   grid-template-columns: 1.65fr 1fr;
   height: min(760px, 88dvh);
   overflow: hidden;
+}
+@media (min-width: 701px) {
+  .note-detail--media {
+    --note-gallery-height: min(760px, 88dvh, calc(100dvh - 104px));
+    grid-template-columns:
+      min(calc(var(--note-gallery-height) * var(--note-cover-ratio, 0.75)), max(0px, calc(100% - 300px)))
+      minmax(0, 1fr);
+    height: var(--note-gallery-height);
+  }
 }
 .note-detail--split .note-detail__reading {
   overflow-y: auto;
@@ -430,8 +489,8 @@ watch(
   }
 }
 @media (max-width: 700px) {
-  .note-detail .notes-reader__content {
-    font-size: 16px;
+  .note-detail {
+    --note-reading-size: 16px;
   }
   .note-detail__panel {
     display: block;
@@ -449,6 +508,7 @@ watch(
     display: block;
     height: auto;
     max-height: 88dvh;
+    overflow-x: hidden;
     overflow-y: auto;
   }
   .note-detail--split .note-detail__reading {

@@ -7,6 +7,7 @@ export interface Note {
   summary: string;
   content: string;
   document?: import("./noteDocument").NoteDocumentNode;
+  locationLabel?: string;
   category: NoteCategory;
   tags: string[];
   author: string;

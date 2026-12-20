@@ -72,25 +72,48 @@ export default defineComponent({
 </script>
 <style>
 .note-document {
-  font-size: 16px;
-  line-height: 1.85;
+  font-size: var(--note-reading-size, 17px);
+  line-height: 1.8;
   overflow-wrap: anywhere;
-  color: #42464e;
+  color: inherit;
 }
 .note-document p {
   margin: 0 0 14px;
   min-height: 1em;
   white-space: pre-wrap;
 }
+.note-document p:last-child {
+  margin-bottom: 0;
+}
 .note-document ul,
 .note-document ol {
-  padding-left: 26px;
+  padding-left: 24px;
   margin: 12px 0;
 }
+.note-document ul {
+  list-style: disc;
+}
+.note-document ol {
+  list-style: decimal;
+}
+.note-document li p {
+  margin-bottom: 4px;
+}
+.note-document strong {
+  font-weight: 600;
+}
 .note-document a {
-  color: #e64c1b;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  color: var(--note-reading-link, #4268f6);
+  text-decoration: none;
+  text-underline-offset: 0.15em;
+}
+.note-document a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+}
+.note-document a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 .note-document mark {
   color: inherit;

@@ -112,8 +112,9 @@ defineEmits<{ open: [note: Note]; like: []; retry: [] }>();
   </article>
 </template>
 <style scoped>
-.note-card__status { padding:8px 12px 0; color:#777c85; font-size:12px; }
+.note-card__status { padding:8px var(--note-card-inset) 0; color:#777c85; font-size:12px; }
 .note-card {
+  --note-card-inset: 12px;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -228,16 +229,16 @@ defineEmits<{ open: [note: Note]; like: []; retry: [] }>();
 .note-card__body {
   display: flex;
   align-items: center;
-  padding: 10px 5px 5px;
+  padding: 8px var(--note-card-inset) 10px;
   gap: 10px;
   min-width: 0;
 }
 .note-card__title {
-  padding: 10px 5px 0;
+  padding: 10px var(--note-card-inset) 0;
   color: #242424;
   font-size: 16px;
   font-weight: 600;
-  line-height: 1.55;
+  line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -264,6 +265,9 @@ defineEmits<{ open: [note: Note]; like: []; retry: [] }>();
   font-size: 11px;
 }
 @media (max-width: 650px) {
+  .note-card {
+    --note-card-inset: 10px;
+  }
   .note-card__cover {
     padding: 18px 15px;
     gap: 12px;
@@ -285,7 +289,6 @@ defineEmits<{ open: [note: Note]; like: []; retry: [] }>();
     -webkit-line-clamp: 3;
   }
   .note-card__title {
-    padding: 10px 5px 0;
     font-size: 14px;
   }
   .note-card__author {
