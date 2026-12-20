@@ -23,6 +23,7 @@ const detailSchema = z.object({
   title: z.string().nullable(),
   bodyText: z.string(),
   document: documentSchema.nullish(),
+  publicLocation: z.object({ name: z.string(), city: z.string() }).nullish(),
   publishedAt: z.string().datetime({ offset: true }),
   author: authorSchema,
   images: z.array(z.object({ mediaNo: z.string(), contentUrl: z.string() })),
@@ -42,6 +43,14 @@ export class PublicNoteError extends Error {
   ) {
     super(message);
   }
+}
+
+function publicLocationLabel(location: z.infer<typeof detailSchema>["publicLocation"]) {
+  if (!location) return undefined;
+  const { name, city } = location;
+  const cityLabel = city.replace(/^(.+)市$/u, "$1");
+  if (name === city) return cityLabel;
+  return name.split(" · ").map((part) => part === city ? cityLabel : part).join(" · ");
 }
 /** 仅接受后端公开媒体入口，不把协议内容转换成任意外站图片请求。 */
 export function publicMediaUrl(path: string | null): string | undefined {
@@ -218,6 +227,7 @@ export const publicNotes = {
       ...note,
       content: data.bodyText,
       document: data.document ?? undefined,
+      locationLabel: publicLocationLabel(data.publicLocation),
       imageUrls: data.images
         .map((image) => publicMediaUrl(image.contentUrl))
         .filter((url): url is string => !!url),

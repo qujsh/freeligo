@@ -70,14 +70,17 @@ it("renders body as data and rejects arbitrary media origins", async () => {
       response({
         ...card,
         bodyText: "<script>不执行</script>",
+        publicLocation: { name: "杭州市 · 远洋心里", city: "杭州市" },
+        location: { address: "不进入前端笔记模型的完整地址" },
         images: [{ mediaNo: "MEDIA-1", contentUrl: card.coverUrl }],
         references: [],
       }),
     ),
   );
-  expect((await publicNotes.detail("SHARE-1")).content).toBe(
-    "<script>不执行</script>",
-  );
+  const detail = await publicNotes.detail("SHARE-1");
+  expect(detail.content).toBe("<script>不执行</script>");
+  expect(detail.locationLabel).toBe("杭州 · 远洋心里");
+  expect(detail).not.toHaveProperty("location");
   expect(publicMediaUrl("https://tracker.example/image")).toBeUndefined();
   expect(publicMediaUrl("javascript:alert(1)")).toBeUndefined();
 });
